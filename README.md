@@ -4,7 +4,7 @@
 
 An Android app that allows other apps to use system-level APIs that require ADB/root privileges.
 
-**I'm pausing maintenance for the time being, I simply haven't had time to work on this and it was a side project.**
+*thedjchi, upstream:* **I'm pausing maintenance for the time being, I simply haven't had time to work on this and it was a side project.**
 
 [![Stars](https://img.shields.io/github/stars/thedjchi/Shizuku?style=for-the-badge&color=bfb330&labelColor=807820&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHRpdGxlPnN0YXI8L3RpdGxlPjxwYXRoIGQ9Ik0xMiwxNy4yN0wxOC4xOCwyMUwxNi41NCwxMy45N0wyMiw5LjI0TDE0LjgxLDguNjJMMTIsMkw5LjE5LDguNjJMMiw5LjI0TDcuNDUsMTMuOTdMNS44MiwyMUwxMiwxNy4yN1oiIGZpbGw9IndoaXRlIiAvPjwvc3ZnPg==)](https://github.com/thedjchi/Shizuku/stargazers)
 [![Downloads](https://img.shields.io/github/downloads/thedjchi/Shizuku/total?style=for-the-badge&color=bf7830&labelColor=805020&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHRpdGxlPmRvd25sb2FkPC90aXRsZT48cGF0aCBkPSJNNSwyMEgxOVYxOEg1TTE5LDlIMTVWM0g5VjlINUwxMiwxNkwxOSw5WiIgZmlsbD0id2hpdGUiIC8+PC9zdmc+)](https://github.com/thedjchi/Shizuku/releases)
@@ -19,6 +19,16 @@ An Android app that allows other apps to use system-level APIs that require ADB/
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-bfb330?style=for-the-badge&logo=buymeacoffee&logoColor=ffffff)](https://www.buymeacoffee.com/thedjchi)
 
 </div>
+
+## 🔧 About this fork (way-lo)
+
+This is a personal fork of [thedjchi/Shizuku](https://github.com/thedjchi/Shizuku), kept for one fix. Everything below this section is thedjchi's original README, and the badges above refer to thedjchi's repository.
+
+**Start-on-boot fix.** Right after a reboot, Android sometimes doesn't advertise the wireless debugging port until wireless debugging is switched off and on again. Upstream then times out after 15 seconds and shows "Waiting to retry", and the retry delay doubles each time, so Shizuku can stay stopped for a long time. In this fork, `AdbStartWorker.kt` switches wireless debugging off and back on and searches again (up to twice) before giving up.
+
+Other changes are build-only: version `13.7.1-waylo`, releases signed with this fork's own key, a unique release tag per workflow run, and the build workflow building whichever branch it's run on.
+
+**Installing.** Builds from this fork are signed with a different key than thedjchi's, so the first install means uninstalling the existing Shizuku, then pairing again, re-granting `WRITE_SECURE_SETTINGS`, and re-allowing apps.
 
 ## ⚠️ Disclaimer
 
