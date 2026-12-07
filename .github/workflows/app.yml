@@ -131,7 +131,7 @@ jobs:
 
       - name: Create Release Tag
         run: |
-          VERSION="${{ needs.build.outputs.versionName }}"
+          VERSION="${{ needs.build.outputs.versionName }}-run${{ github.run_number }}"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag "$VERSION" -m "Release version $VERSION"
@@ -146,7 +146,7 @@ jobs:
       - name: Create Draft Release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ needs.build.outputs.versionName }}
+          RELEASE_VERSION: ${{ needs.build.outputs.versionName }}-run${{ github.run_number }}
         run: |
           FLAGS="--draft"
           [ "${{ inputs.prerelease }}" = "true" ] && FLAGS="$FLAGS --prerelease"
