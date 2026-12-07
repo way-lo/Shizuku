@@ -59,20 +59,43 @@ class AdbStartWorker(context: Context, params: WorkerParameters) : CoroutineWork
             }
 
             val port = tcpPort.takeIf { !EnvironmentUtils.isWifiRequired() } ?: callbackFlow {
-                val adbMdns = AdbMdns(applicationContext, AdbMdns.TLS_CONNECT) { p ->
+                fun newMdns() = AdbMdns(applicationContext, AdbMdns.TLS_CONNECT) { p ->
                     if (p.second > 0) trySend(p.second)
                 }
+                var adbMdns = newMdns()
 
                 var awaitingAuth = false
                 var timeoutJob: Job? = null
                 var unlockReceiver: BroadcastReceiver? = null
 
+                // Right after boot, adbd sometimes never advertises its port over mDNS
+                // until wireless debugging is switched off and on again. Do that toggle
+                // ourselves (up to MAX_WADB_TOGGLES times) before giving up and retrying.
+                var togglesDone = 0
+                var selfToggling = false
+
                 fun startDiscoveryWithTimeout() {
+                    selfToggling = false
                     adbMdns.start()
                     timeoutJob?.cancel()
                     timeoutJob = launch {
                         delay(15_000)
-                        close(TimeoutException("Timed out during mDNS port discovery"))
+                        if (togglesDone < MAX_WADB_TOGGLES) {
+                            togglesDone++
+                            selfToggling = true
+                            adbMdns.stop()
+                            // stopServiceDiscovery is async; use a fresh listener next time
+                            adbMdns = newMdns()
+                            Settings.Global.putInt(cr, "adb_wifi_enabled", 0)
+                            delay(3_000)
+                            // The observer sees this change and restarts discovery
+                            // (which cancels this job). Fallback in case it doesn't fire.
+                            Settings.Global.putInt(cr, "adb_wifi_enabled", 1)
+                            delay(5_000)
+                            if (selfToggling) startDiscoveryWithTimeout()
+                        } else {
+                            close(TimeoutException("Timed out during mDNS port discovery"))
+                        }
                     }
                 }
 
@@ -108,7 +131,9 @@ class AdbStartWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 val observer = object : ContentObserver(null) {
                     override fun onChange(selfChange: Boolean) {
                         when (Settings.Global.getInt(cr, "adb_wifi_enabled", 0)) {
-                            0 -> if (awaitingAuth) {
+                            0 -> if (selfToggling) {
+                                // We turned it off ourselves; ignore
+                            } else if (awaitingAuth) {
                                 close(SecurityException("Network is not authorized for wireless debugging"))
                             } else handleAuth()
                             1 -> startDiscoveryWithTimeout()
@@ -219,6 +244,7 @@ class AdbStartWorker(context: Context, params: WorkerParameters) : CoroutineWork
             )
         }
         const val CHANNEL_ID = "AdbStartWorker"
+        private const val MAX_WADB_TOGGLES = 2
         const val NOTIFICATION_ID = 1448
     }
 }
